@@ -14,15 +14,16 @@ class AutoTrainer(
     fun start(
         queue: MutableList<WordItem>,
         allWords: List<WordItem>,
-        delayAfterEngSec: Double,
-        delayAfterRusSec: Double,
-        speakEng: Boolean,
-        speakRus: Boolean,
-        isRandom: Boolean
+        delayAfterFirstSec: Double,
+        delayAfterSecondSec: Double,
+        speakFirst: Boolean,
+        speakSecond: Boolean,
+        isRandom: Boolean,
+        isReverse: Boolean
     ) {
         stop()
-        val engPauseMillis = (delayAfterEngSec * 1000).toLong().coerceAtLeast(0L)
-        val rusPauseMillis = (delayAfterRusSec * 1000).toLong().coerceAtLeast(300L)
+        val firstPauseMillis = (delayAfterFirstSec * 1000).toLong().coerceAtLeast(0L)
+        val secondPauseMillis = (delayAfterSecondSec * 1000).toLong().coerceAtLeast(300L)
         isRunning = true
 
         fun playNextWord() {
@@ -37,32 +38,41 @@ class AutoTrainer(
                 if (isRunning) onShowCard(current)
             }
 
+            // Шаг 3: Пауза после перевода перед следующей карточкой
             val scheduleNext = {
                 if (isRunning) {
-                    handler.postDelayed({ playNextWord() }, rusPauseMillis)
+                    handler.postDelayed({ playNextWord() }, secondPauseMillis)
                 }
             }
 
-            val speakTranslation = {
+            // Шаг 2: Озвучка перевода (второй фразы)
+            val playSecondPhrase = {
                 if (!isRunning) {
                     // Остановлено
-                } else if (speakRus) {
-                    voice.speakRussian(current.russian) {
-                        scheduleNext()
+                } else if (speakSecond) {
+                    if (isReverse) {
+                        voice.speak(current.english) { scheduleNext() }
+                    } else {
+                        voice.speakRussian(current.russian) { scheduleNext() }
                     }
                 } else {
                     scheduleNext()
                 }
             }
 
-            if (speakEng) {
-                voice.speak(current.english) {
-                    if (isRunning) {
-                        handler.postDelayed({ speakTranslation() }, engPauseMillis)
+            // Шаг 1: Озвучка первой фразы
+            if (speakFirst) {
+                if (isReverse) {
+                    voice.speakRussian(current.russian) {
+                        if (isRunning) handler.postDelayed({ playSecondPhrase() }, firstPauseMillis)
+                    }
+                } else {
+                    voice.speak(current.english) {
+                        if (isRunning) handler.postDelayed({ playSecondPhrase() }, firstPauseMillis)
                     }
                 }
             } else {
-                handler.postDelayed({ speakTranslation() }, engPauseMillis)
+                handler.postDelayed({ playSecondPhrase() }, firstPauseMillis)
             }
         }
 
