@@ -254,7 +254,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="📥 Импорт из CSV (Google Таблицы)" />
+            android:text="📥 Импорт из Excel (.xlsx) / CSV" />
+
 
 
     <!-- РАЗДЕЛИТЕЛЬ -->
