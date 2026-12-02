@@ -8,52 +8,70 @@ class AutoTrainer(
     private val onShowCard: (WordItem) -> Unit
 ) {
     private val handler = Handler(Looper.getMainLooper())
-    private var mainRunnable: Runnable? = null
-    private var rusRunnable: Runnable? = null
     var isRunning = false
         private set
 
     fun start(
         queue: MutableList<WordItem>,
         allWords: List<WordItem>,
-        intervalSec: Long,
+        delayAfterEngSec: Double,
+        delayAfterRusSec: Double,
         speakEng: Boolean,
-        speakRus: Boolean
+        speakRus: Boolean,
+        isRandom: Boolean
     ) {
         stop()
-        val delayMillis = if (intervalSec > 0) intervalSec * 1000L else 4000L
+        val engPauseMillis = (delayAfterEngSec * 1000).toLong().coerceAtLeast(0L)
+        val rusPauseMillis = (delayAfterRusSec * 1000).toLong().coerceAtLeast(300L)
         isRunning = true
 
-        mainRunnable = object : Runnable {
-            override fun run() {
-                if (!isRunning) return
-                if (queue.isEmpty()) queue.addAll(allWords.shuffled())
+        fun playNextWord() {
+            if (!isRunning) return
+            if (queue.isEmpty()) {
+                queue.addAll(if (isRandom) allWords.shuffled() else allWords)
+            }
 
-                val current = queue.removeAt(0)
-                queue.add(current)
-                onShowCard(current)
+            val current = queue.removeAt(0)
 
-                if (speakEng) {
-                    voice.speak(current.english)
+            handler.post {
+                if (isRunning) onShowCard(current)
+            }
+
+            val scheduleNext = {
+                if (isRunning) {
+                    handler.postDelayed({ playNextWord() }, rusPauseMillis)
                 }
+            }
 
-                if (speakRus) {
-                    val rusDelay = if (speakEng) delayMillis / 2 else 0L
-                    rusRunnable = Runnable {
-                        if (isRunning) voice.speakRussian(current.russian)
+            val speakTranslation = {
+                if (!isRunning) {
+                    // Остановлено
+                } else if (speakRus) {
+                    voice.speakRussian(current.russian) {
+                        scheduleNext()
                     }
-                    handler.postDelayed(rusRunnable!!, rusDelay)
+                } else {
+                    scheduleNext()
                 }
+            }
 
-                handler.postDelayed(this, delayMillis)
+            if (speakEng) {
+                voice.speak(current.english) {
+                    if (isRunning) {
+                        handler.postDelayed({ speakTranslation() }, engPauseMillis)
+                    }
+                }
+            } else {
+                handler.postDelayed({ speakTranslation() }, engPauseMillis)
             }
         }
-        handler.post(mainRunnable!!)
+
+        playNextWord()
     }
 
     fun stop() {
         isRunning = false
-        mainRunnable?.let { handler.removeCallbacks(it) }
-        rusRunnable?.let { handler.removeCallbacks(it) }
+        handler.removeCallbacksAndMessages(null)
+        voice.stopSpeech()
     }
 }

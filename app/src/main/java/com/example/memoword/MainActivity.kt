@@ -30,9 +30,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var layoutDictScreen: LinearLayout
     private lateinit var etEnglishWord: EditText
     private lateinit var etRussianWord: EditText
-    private lateinit var etInterval: EditText
+    private lateinit var etDelayAfterEng: EditText
+    private lateinit var etDelayAfterRus: EditText
     private lateinit var cbSpeakEng: CheckBox
     private lateinit var cbSpeakRus: CheckBox
+    private lateinit var cbShowRus: CheckBox
+    private lateinit var cbRandomOrder: CheckBox
     private lateinit var btnAutoTrain: Button
     private lateinit var tvCardEnglish: TextView
     private lateinit var tvCardRussian: TextView
@@ -69,26 +72,37 @@ class MainActivity : AppCompatActivity() {
         val btnSpeakInput = findViewById<Button>(R.id.btnSpeakInput)
         val btnSaveWord = findViewById<Button>(R.id.btnSaveWord)
 
-        etInterval = findViewById(R.id.etInterval)
+        etDelayAfterEng = findViewById(R.id.etDelayAfterEng)
+        etDelayAfterRus = findViewById(R.id.etDelayAfterRus)
         cbSpeakEng = findViewById(R.id.cbSpeakEng)
         cbSpeakRus = findViewById(R.id.cbSpeakRus)
+        cbShowRus = findViewById(R.id.cbShowRus)
+        cbRandomOrder = findViewById(R.id.cbRandomOrder)
         btnAutoTrain = findViewById(R.id.btnAutoTrain)
         tvCardEnglish = findViewById(R.id.tvCardEnglish)
         tvCardRussian = findViewById(R.id.tvCardRussian)
         val btnSpeakCard = findViewById<Button>(R.id.btnSpeakCard)
-        val btnShowTranslation = findViewById<Button>(R.id.btnShowTranslation)
-        val btnDontRemember = findViewById<Button>(R.id.btnDontRemember)
-        val btnRemember = findViewById<Button>(R.id.btnRemember)
+        val btnNextCard = findViewById<Button>(R.id.btnNextCard)
 
         tvDictCount = findViewById(R.id.tvDictCount)
         llDictionaryList = findViewById(R.id.llDictionaryList)
 
         autoTrainer = AutoTrainer(voice) { word ->
-            tvCardEnglish.text = word.english
-            tvCardRussian.text = word.russian
-            tvCardRussian.visibility = View.VISIBLE
+            displayWordOnCard(word)
         }
 
+        cbShowRus.setOnCheckedChangeListener { _, isChecked ->
+            tvCardRussian.visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
+        }
+
+        // Если переключили галочку рандома — перестраиваем очередь под новый режим
+        cbRandomOrder.setOnCheckedChangeListener { _, _ ->
+            if (!autoTrainer.isRunning) {
+                startTrainingSession()
+            } else {
+                trainingQueue.clear()
+            }
+        }
         btnTabAdd.setOnClickListener { switchScreen(layoutAddScreen) }
         btnTabTrain.setOnClickListener {
             switchScreen(layoutTrainScreen)
@@ -138,34 +152,38 @@ class MainActivity : AppCompatActivity() {
                     showToast("Сначала добавь слова в словарь!")
                     return@setOnClickListener
                 }
-                if (trainingQueue.isEmpty()) trainingQueue.addAll(allWords.shuffled())
-                val sec = etInterval.text.toString().toLongOrNull() ?: 4L
+                val afterEng = etDelayAfterEng.text.toString().replace(',', '.').toDoubleOrNull() ?: 1.5
+                val afterRus = etDelayAfterRus.text.toString().replace(',', '.').toDoubleOrNull() ?: 2.5
                 btnAutoTrain.text = "⏹ Стоп"
-                autoTrainer.start(trainingQueue, allWords, sec, cbSpeakEng.isChecked, cbSpeakRus.isChecked)
+                autoTrainer.start(
+                    trainingQueue, allWords, afterEng, afterRus,
+                    cbSpeakEng.isChecked, cbSpeakRus.isChecked, cbRandomOrder.isChecked
+                )
             }
         }
 
         btnSpeakCard.setOnClickListener {
-            if (trainingQueue.isNotEmpty()) voice.speak(trainingQueue[0].english)
-        }
-
-        btnShowTranslation.setOnClickListener {
-            if (trainingQueue.isNotEmpty()) tvCardRussian.visibility = View.VISIBLE
-        }
-
-        btnDontRemember.setOnClickListener {
-            if (trainingQueue.isNotEmpty()) {
-                trainingQueue.add(trainingQueue.removeAt(0))
-                showNextCard()
+            val currentWord = tvCardEnglish.text.toString()
+            if (allWords.isNotEmpty() && currentWord.isNotEmpty()) {
+                voice.speak(currentWord)
             }
         }
 
-        btnRemember.setOnClickListener {
-            if (trainingQueue.isNotEmpty()) {
-                trainingQueue.removeAt(0)
-                showNextCard()
+        btnNextCard.setOnClickListener {
+            stopAuto()
+            if (allWords.isEmpty()) return@setOnClickListener
+            if (trainingQueue.isEmpty()) {
+                trainingQueue.addAll(if (cbRandomOrder.isChecked) allWords.shuffled() else allWords)
             }
+            val next = trainingQueue.removeAt(0)
+            displayWordOnCard(next)
         }
+    }
+
+    private fun displayWordOnCard(word: WordItem) {
+        tvCardEnglish.text = word.english
+        tvCardRussian.text = word.russian
+        tvCardRussian.visibility = if (cbShowRus.isChecked) View.VISIBLE else View.INVISIBLE
     }
 
     private fun stopAuto() {
@@ -234,23 +252,13 @@ class MainActivity : AppCompatActivity() {
     private fun startTrainingSession() {
         stopAuto()
         trainingQueue.clear()
-        trainingQueue.addAll(allWords.shuffled())
-        showNextCard()
-    }
-
-    private fun showNextCard() {
-        tvCardRussian.visibility = View.INVISIBLE
-        if (trainingQueue.isEmpty()) {
-            tvCardEnglish.text = if (allWords.isEmpty()) {
-                "Словарь пока пуст.\nДобавь слова на первой вкладке!"
-            } else {
-                "Отлично! Все слова на сегодня повторены 🎉"
-            }
+        if (allWords.isEmpty()) {
+            tvCardEnglish.text = "Словарь пока пуст.\nДобавь слова на первой вкладке!"
             tvCardRussian.text = ""
         } else {
-            val current = trainingQueue[0]
-            tvCardEnglish.text = current.english
-            tvCardRussian.text = current.russian
+            trainingQueue.addAll(if (cbRandomOrder.isChecked) allWords.shuffled() else allWords)
+            val first = trainingQueue.removeAt(0)
+            displayWordOnCard(first)
         }
     }
 
