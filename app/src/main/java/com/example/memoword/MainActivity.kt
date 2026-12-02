@@ -29,6 +29,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var layoutTrainScreen: LinearLayout
     private lateinit var layoutDictScreen: LinearLayout
+    private lateinit var layoutSettingsScreen: LinearLayout
     private lateinit var etEnglishWord: EditText
     private lateinit var etRussianWord: EditText
     private lateinit var etDelayAfterFirst: EditText
@@ -44,7 +45,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvDictCount: TextView
     private lateinit var llDictionaryList: LinearLayout
 
-    // Системный выбор CSV / TSV файла из памяти телефона
     private val pickCsvLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             try {
@@ -58,7 +58,7 @@ class MainActivity : AppCompatActivity() {
                     showToast("Новых слов не найдено (возможно, все уже есть в словаре)")
                 }
             } catch (e: Exception) {
-                showToast("Ошибка чтения файла. Убедись, что выбран формат .csv или .tsv")
+                showToast("Ошибка чтения файла. Убедись, что выбран формат .xlsx или .csv")
             }
         }
     }
@@ -81,9 +81,11 @@ class MainActivity : AppCompatActivity() {
 
         val btnTabTrain = findViewById<Button>(R.id.btnTabTrain)
         val btnTabDict = findViewById<Button>(R.id.btnTabDict)
+        val btnTabSettings = findViewById<Button>(R.id.btnTabSettings)
 
         layoutTrainScreen = findViewById(R.id.layoutTrainScreen)
         layoutDictScreen = findViewById(R.id.layoutDictScreen)
+        layoutSettingsScreen = findViewById(R.id.layoutSettingsScreen)
 
         etEnglishWord = findViewById(R.id.etEnglishWord)
         etRussianWord = findViewById(R.id.etRussianWord)
@@ -131,7 +133,7 @@ class MainActivity : AppCompatActivity() {
         }
         btnTabTrain.setOnClickListener {
             switchScreen(layoutTrainScreen)
-            startTrainingSession()
+            if (currentWordItem == null) startTrainingSession()
         }
 
         btnTabDict.setOnClickListener {
@@ -139,8 +141,11 @@ class MainActivity : AppCompatActivity() {
             refreshDictionaryList()
         }
 
+        btnTabSettings.setOnClickListener {
+            switchScreen(layoutSettingsScreen)
+        }
+
         btnImportCsv.setOnClickListener {
-            // Открываем выбор файла (используем */*, чтобы Android точно показал все .csv и .tsv файлы)
             pickCsvLauncher.launch("*/*")
         }
 
@@ -231,6 +236,7 @@ class MainActivity : AppCompatActivity() {
         stopAuto()
         layoutTrainScreen.visibility = if (targetScreen == layoutTrainScreen) View.VISIBLE else View.GONE
         layoutDictScreen.visibility = if (targetScreen == layoutDictScreen) View.VISIBLE else View.GONE
+        layoutSettingsScreen.visibility = if (targetScreen == layoutSettingsScreen) View.VISIBLE else View.GONE
     }
 
     private fun refreshDictionaryList() {
@@ -239,7 +245,7 @@ class MainActivity : AppCompatActivity() {
 
         if (allWords.isEmpty()) {
             val emptyText = TextView(this).apply {
-                text = "Словарь пуст. Добавь первое слово выше или импортируй CSV!"
+                text = "Словарь пуст. Добавь первое слово выше или импортируй таблицу!"
                 textSize = 16f
                 setPadding(0, 16, 0, 0)
             }
@@ -289,7 +295,7 @@ class MainActivity : AppCompatActivity() {
         trainingQueue.clear()
         currentWordItem = null
         if (allWords.isEmpty()) {
-            tvCardPrimary.text = "Словарь пока пуст.\nПерейди в «Словарь и ввод»!"
+            tvCardPrimary.text = "Словарь пока пуст.\nПерейди в «Словарь»!"
             tvCardSecondary.text = ""
         } else {
             trainingQueue.addAll(if (cbRandomOrder.isChecked) allWords.shuffled() else allWords)
