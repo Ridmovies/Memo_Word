@@ -1,5 +1,6 @@
 package com.example.memoword
 
+import android.widget.SeekBar
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
@@ -83,6 +84,7 @@ class MainActivity : AppCompatActivity() {
         val btnTabDict = findViewById<Button>(R.id.btnTabDict)
         val btnTabSettings = findViewById<Button>(R.id.btnTabSettings)
 
+
         layoutTrainScreen = findViewById(R.id.layoutTrainScreen)
         layoutDictScreen = findViewById(R.id.layoutDictScreen)
         layoutSettingsScreen = findViewById(R.id.layoutSettingsScreen)
@@ -131,10 +133,25 @@ class MainActivity : AppCompatActivity() {
                 trainingQueue.clear()
             }
         }
+
+        val tvSpeechRate = findViewById<TextView>(R.id.tvSpeechRate)
+        val sbSpeechRate = findViewById<SeekBar>(R.id.sbSpeechRate)
+
+        sbSpeechRate.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val rate = (5 + progress) / 10.0f
+                tvSpeechRate.text = String.format("Скорость английской речи: %.1fx", rate)
+                voice.setEnglishRate(rate)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
         btnTabTrain.setOnClickListener {
             switchScreen(layoutTrainScreen)
             if (currentWordItem == null) startTrainingSession()
         }
+
 
         btnTabDict.setOnClickListener {
             switchScreen(layoutDictScreen)
