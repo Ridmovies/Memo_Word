@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -43,6 +44,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvDictCount: TextView
     private lateinit var llDictionaryList: LinearLayout
 
+    // Системный выбор CSV / TSV файла из памяти телефона
+    private val pickCsvLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            try {
+                val imported = CsvImporter.importFromUri(this, uri, allWords)
+                if (imported.isNotEmpty()) {
+                    allWords.addAll(imported)
+                    storage.saveWords(allWords)
+                    refreshDictionaryList()
+                    showToast("Добавлено новых слов: ${imported.size}!")
+                } else {
+                    showToast("Новых слов не найдено (возможно, все уже есть в словаре)")
+                }
+            } catch (e: Exception) {
+                showToast("Ошибка чтения файла. Убедись, что выбран формат .csv или .tsv")
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -70,6 +90,7 @@ class MainActivity : AppCompatActivity() {
         val btnTranslate = findViewById<Button>(R.id.btnTranslate)
         val btnSpeakInput = findViewById<Button>(R.id.btnSpeakInput)
         val btnSaveWord = findViewById<Button>(R.id.btnSaveWord)
+        val btnImportCsv = findViewById<Button>(R.id.btnImportCsv)
 
         etDelayAfterFirst = findViewById(R.id.etDelayAfterFirst)
         etDelayAfterSecond = findViewById(R.id.etDelayAfterSecond)
@@ -116,6 +137,11 @@ class MainActivity : AppCompatActivity() {
         btnTabDict.setOnClickListener {
             switchScreen(layoutDictScreen)
             refreshDictionaryList()
+        }
+
+        btnImportCsv.setOnClickListener {
+            // Открываем выбор файла (используем */*, чтобы Android точно показал все .csv и .tsv файлы)
+            pickCsvLauncher.launch("*/*")
         }
 
         btnSpeakInput.setOnClickListener {
@@ -213,7 +239,7 @@ class MainActivity : AppCompatActivity() {
 
         if (allWords.isEmpty()) {
             val emptyText = TextView(this).apply {
-                text = "Словарь пуст. Добавь первое слово выше!"
+                text = "Словарь пуст. Добавь первое слово выше или импортируй CSV!"
                 textSize = 16f
                 setPadding(0, 16, 0, 0)
             }

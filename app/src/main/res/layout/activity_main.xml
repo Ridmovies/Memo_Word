@@ -242,12 +242,20 @@
         android:inputType="text"
         android:minHeight="48dp" />
 
-    <Button
-        android:id="@+id/btnSaveWord"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Сохранить в словарь" />
+        <Button
+            android:id="@+id/btnSaveWord"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Сохранить в словарь" />
+
+        <Button
+            android:id="@+id/btnImportCsv"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="📥 Импорт из CSV (Google Таблицы)" />
+
 
     <!-- РАЗДЕЛИТЕЛЬ -->
     <View
