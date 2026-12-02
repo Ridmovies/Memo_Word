@@ -17,7 +17,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- ВЕРХНЕЕ МЕНЮ ПЕРЕКЛЮЧЕНИЯ ЭКРАНОВ -->
+        <!-- ВЕРХНЕЕ МЕНЮ ПЕРЕКЛЮЧЕНИЯ ЭКРАНОВ (3 ВКЛАДКИ) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -28,17 +28,29 @@
                 android:id="@+id/btnTabAdd"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="2dp"
                 android:layout_weight="1"
-                android:text="Добавить слово" />
+                android:text="Добавить"
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/btnTabTrain"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="2dp"
+                android:layout_marginEnd="2dp"
                 android:layout_weight="1"
-                android:text="Тренировка" />
+                android:text="Тренировка"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnTabDict"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_weight="1"
+                android:text="Словарь"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- ЭКРАН 1: ДОБАВЛЕНИЕ СЛОВА -->
@@ -104,7 +116,7 @@
                 android:text="Сохранить в словарь" />
         </LinearLayout>
 
-        <!-- ЭКРАН 2: ТРЕНИРОВКА (КАРТОЧКИ) -->
+        <!-- ЭКРАН 2: ТРЕНИРОВКА -->
         <LinearLayout
             android:id="@+id/layoutTrainScreen"
             android:layout_width="match_parent"
@@ -113,7 +125,6 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <!-- ДОБАВЛЕННЫЙ БЛОК АВТОТРЕНИРОВКИ -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -202,6 +213,36 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- ЭКРАН 3: СЛОВАРЬ (СПИСОК ВСЕХ СЛОВ) -->
+        <LinearLayout
+            android:id="@+id/layoutDictScreen"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvDictCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:text="Всего слов: 0"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <LinearLayout
+                    android:id="@+id/llDictionaryList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </LinearLayout>
+
     </LinearLayout>
+
 
 </androidx.constraintlayout.widget.ConstraintLayout>

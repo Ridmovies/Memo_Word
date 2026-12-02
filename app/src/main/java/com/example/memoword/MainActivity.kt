@@ -1,10 +1,12 @@
 package com.example.memoword
 
 import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -41,12 +43,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private lateinit var layoutAddScreen: LinearLayout
     private lateinit var layoutTrainScreen: LinearLayout
+    private lateinit var layoutDictScreen: LinearLayout
     private lateinit var etEnglishWord: EditText
     private lateinit var etRussianWord: EditText
     private lateinit var etInterval: EditText
     private lateinit var btnAutoTrain: Button
     private lateinit var tvCardEnglish: TextView
     private lateinit var tvCardRussian: TextView
+    private lateinit var tvDictCount: TextView
+    private lateinit var llDictionaryList: LinearLayout
 
     private var isAutoTraining = false
     private val autoHandler = Handler(Looper.getMainLooper())
@@ -69,8 +74,11 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val btnTabAdd = findViewById<Button>(R.id.btnTabAdd)
         val btnTabTrain = findViewById<Button>(R.id.btnTabTrain)
+        val btnTabDict = findViewById<Button>(R.id.btnTabDict)
+
         layoutAddScreen = findViewById(R.id.layoutAddScreen)
         layoutTrainScreen = findViewById(R.id.layoutTrainScreen)
+        layoutDictScreen = findViewById(R.id.layoutDictScreen)
 
         etEnglishWord = findViewById(R.id.etEnglishWord)
         etRussianWord = findViewById(R.id.etRussianWord)
@@ -87,25 +95,33 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val btnDontRemember = findViewById<Button>(R.id.btnDontRemember)
         val btnRemember = findViewById<Button>(R.id.btnRemember)
 
+        tvDictCount = findViewById(R.id.tvDictCount)
+        llDictionaryList = findViewById(R.id.llDictionaryList)
+
         btnTabAdd.setOnClickListener {
             stopAutoTraining()
             layoutAddScreen.visibility = View.VISIBLE
             layoutTrainScreen.visibility = View.GONE
+            layoutDictScreen.visibility = View.GONE
         }
 
         btnTabTrain.setOnClickListener {
             layoutAddScreen.visibility = View.GONE
             layoutTrainScreen.visibility = View.VISIBLE
+            layoutDictScreen.visibility = View.GONE
             startTrainingSession()
         }
 
+        btnTabDict.setOnClickListener {
+            stopAutoTraining()
+            layoutAddScreen.visibility = View.GONE
+            layoutTrainScreen.visibility = View.GONE
+            layoutDictScreen.visibility = View.VISIBLE
+            refreshDictionaryList()
+        }
         btnSpeakInput.setOnClickListener {
             val word = etEnglishWord.text.toString().trim()
-            if (word.isNotEmpty()) {
-                speakOut(word)
-            } else {
-                showToast("Сначала введи английское слово")
-            }
+            if (word.isNotEmpty()) speakOut(word) else showToast("Сначала введи английское слово")
         }
 
         btnTranslate.setOnClickListener {
@@ -115,53 +131,38 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 return@setOnClickListener
             }
             if (!isTranslatorReady) {
-                showToast("Словарь ещё загружается, нужен интернет при первом запуске...")
+                showToast("Словарь ещё загружается, нужен интернет...")
                 return@setOnClickListener
             }
             translator.translate(word)
-                .addOnSuccessListener { translatedText ->
-                    etRussianWord.setText(translatedText)
-                }
-                .addOnFailureListener {
-                    showToast("Ошибка перевода, введи вручную")
-                }
+                .addOnSuccessListener { etRussianWord.setText(it) }
+                .addOnFailureListener { showToast("Ошибка перевода, введи вручную") }
         }
 
         btnSaveWord.setOnClickListener {
             val eng = etEnglishWord.text.toString().trim()
             val rus = etRussianWord.text.toString().trim()
-
             if (eng.isEmpty() || rus.isEmpty()) {
                 showToast("Заполни оба поля перед сохранением")
                 return@setOnClickListener
             }
-
             allWords.add(WordItem(eng, rus))
             saveWordsToStorage()
-
             etEnglishWord.text.clear()
             etRussianWord.text.clear()
-            showToast("Слово «$eng» сохранено! Всего слов: ${allWords.size}")
+            showToast("Слово «$eng» сохранено! Всего: ${allWords.size}")
         }
 
         btnAutoTrain.setOnClickListener {
-            if (isAutoTraining) {
-                stopAutoTraining()
-            } else {
-                startAutoTraining()
-            }
+            if (isAutoTraining) stopAutoTraining() else startAutoTraining()
         }
 
         btnSpeakCard.setOnClickListener {
-            if (trainingQueue.isNotEmpty()) {
-                speakOut(trainingQueue[0].english)
-            }
+            if (trainingQueue.isNotEmpty()) speakOut(trainingQueue[0].english)
         }
 
         btnShowTranslation.setOnClickListener {
-            if (trainingQueue.isNotEmpty()) {
-                tvCardRussian.visibility = View.VISIBLE
-            }
+            if (trainingQueue.isNotEmpty()) tvCardRussian.visibility = View.VISIBLE
         }
 
         btnDontRemember.setOnClickListener {
@@ -180,15 +181,68 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun refreshDictionaryList() {
+        tvDictCount.text = "Всего слов в словаре: ${allWords.size}"
+        llDictionaryList.removeAllViews()
+
+        if (allWords.isEmpty()) {
+            val emptyText = TextView(this).apply {
+                text = "Словарь пуст. Добавь слова на первой вкладке!"
+                textSize = 16f
+                setPadding(0, 24, 0, 0)
+            }
+            llDictionaryList.addView(emptyText)
+            return
+        }
+
+        allWords.forEachIndexed { index, item ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, 12, 0, 12)
+            }
+
+            val wordText = TextView(this).apply {
+                text = "${item.english} — ${item.russian}"
+                textSize = 18f
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val speakBtn = Button(this).apply {
+                text = "🔊"
+                setOnClickListener { speakOut(item.english) }
+            }
+
+            val deleteBtn = Button(this).apply {
+                text = "🗑"
+                setOnClickListener {
+                    allWords.removeAt(index)
+                    saveWordsToStorage()
+                    refreshDictionaryList()
+                    showToast("Слово «${item.english}» удалено")
+                }
+            }
+
+            row.addView(wordText)
+            row.addView(speakBtn)
+            row.addView(deleteBtn)
+
+            val divider = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2)
+                setBackgroundColor(Color.LTGRAY)
+            }
+
+            llDictionaryList.addView(row)
+            llDictionaryList.addView(divider)
+        }
+    }
+
     private fun startAutoTraining() {
         if (allWords.isEmpty()) {
             showToast("Сначала добавь слова в словарь!")
             return
         }
-
-        if (trainingQueue.isEmpty()) {
-            trainingQueue.addAll(allWords.shuffled())
-        }
+        if (trainingQueue.isEmpty()) trainingQueue.addAll(allWords.shuffled())
 
         val seconds = etInterval.text.toString().toLongOrNull() ?: 3L
         val delayMillis = if (seconds > 0) seconds * 1000L else 3000L
@@ -199,10 +253,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         autoRunnable = object : Runnable {
             override fun run() {
                 if (!isAutoTraining) return
-
-                if (trainingQueue.isEmpty()) {
-                    trainingQueue.addAll(allWords.shuffled())
-                }
+                if (trainingQueue.isEmpty()) trainingQueue.addAll(allWords.shuffled())
 
                 val current = trainingQueue.removeAt(0)
                 trainingQueue.add(current)
@@ -215,7 +266,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 autoHandler.postDelayed(this, delayMillis)
             }
         }
-
         autoHandler.post(autoRunnable!!)
     }
 
@@ -234,19 +284,15 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val conditions = DownloadConditions.Builder().build()
         translator.downloadModelIfNeeded(conditions)
-            .addOnSuccessListener {
-                isTranslatorReady = true
-            }
-            .addOnFailureListener {
-                showToast("Не удалось скачать оффлайн-словарь. Проверь интернет.")
-            }
+            .addOnSuccessListener { isTranslatorReady = true }
+            .addOnFailureListener { showToast("Не удалось скачать оффлайн-словарь.") }
     }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             val result = tts.setLanguage(Locale.US)
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                showToast("Английский пакет озвучки не установлен на телефоне")
+                showToast("Английский пакет озвучки не установлен")
             }
         }
     }
