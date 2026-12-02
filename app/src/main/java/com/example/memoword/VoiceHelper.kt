@@ -18,6 +18,12 @@ class VoiceHelper(private val context: Context) : TextToSpeech.OnInitListener {
     }
 
     fun speak(text: String) {
+        tts.language = Locale.US
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "")
+    }
+
+    fun speakRussian(text: String) {
+        tts.language = Locale("ru")
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "")
     }
 

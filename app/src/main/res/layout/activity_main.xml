@@ -117,6 +117,7 @@
         </LinearLayout>
 
         <!-- ЭКРАН 2: ТРЕНИРОВКА -->
+        <!-- ЭКРАН 2: ТРЕНИРОВКА -->
         <LinearLayout
             android:id="@+id/layoutTrainScreen"
             android:layout_width="match_parent"
@@ -128,7 +129,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="8dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -147,7 +148,7 @@
                     android:gravity="center"
                     android:inputType="number"
                     android:minHeight="48dp"
-                    android:text="3" />
+                    android:text="4" />
 
                 <Button
                     android:id="@+id/btnAutoTrain"
@@ -155,6 +156,30 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="▶ Старт авто" />
+            </LinearLayout>
+
+            <!-- ГАЛОЧКИ ОЗВУЧКИ В АВТОРЕЖИМЕ -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:orientation="horizontal">
+
+                <CheckBox
+                    android:id="@+id/cbSpeakEng"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checked="true"
+                    android:text="Озвучка ENG" />
+
+                <CheckBox
+                    android:id="@+id/cbSpeakRus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:checked="true"
+                    android:text="Озвучка RUS" />
             </LinearLayout>
 
             <TextView
@@ -212,6 +237,7 @@
                     android:text="Запомнил" />
             </LinearLayout>
         </LinearLayout>
+
 
         <!-- ЭКРАН 3: СЛОВАРЬ (СПИСОК ВСЕХ СЛОВ) -->
         <LinearLayout

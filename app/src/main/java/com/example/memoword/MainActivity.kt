@@ -2,11 +2,10 @@ package com.example.memoword
 
 import android.graphics.Color
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -21,6 +20,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var storage: WordStorage
     private lateinit var voice: VoiceHelper
     private lateinit var translator: TranslatorHelper
+    private lateinit var autoTrainer: AutoTrainer
 
     private val allWords = mutableListOf<WordItem>()
     private val trainingQueue = mutableListOf<WordItem>()
@@ -31,15 +31,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etEnglishWord: EditText
     private lateinit var etRussianWord: EditText
     private lateinit var etInterval: EditText
+    private lateinit var cbSpeakEng: CheckBox
+    private lateinit var cbSpeakRus: CheckBox
     private lateinit var btnAutoTrain: Button
     private lateinit var tvCardEnglish: TextView
     private lateinit var tvCardRussian: TextView
     private lateinit var tvDictCount: TextView
     private lateinit var llDictionaryList: LinearLayout
-
-    private var isAutoTraining = false
-    private val autoHandler = Handler(Looper.getMainLooper())
-    private var autoRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,6 +70,8 @@ class MainActivity : AppCompatActivity() {
         val btnSaveWord = findViewById<Button>(R.id.btnSaveWord)
 
         etInterval = findViewById(R.id.etInterval)
+        cbSpeakEng = findViewById(R.id.cbSpeakEng)
+        cbSpeakRus = findViewById(R.id.cbSpeakRus)
         btnAutoTrain = findViewById(R.id.btnAutoTrain)
         tvCardEnglish = findViewById(R.id.tvCardEnglish)
         tvCardRussian = findViewById(R.id.tvCardRussian)
@@ -82,6 +82,12 @@ class MainActivity : AppCompatActivity() {
 
         tvDictCount = findViewById(R.id.tvDictCount)
         llDictionaryList = findViewById(R.id.llDictionaryList)
+
+        autoTrainer = AutoTrainer(voice) { word ->
+            tvCardEnglish.text = word.english
+            tvCardRussian.text = word.russian
+            tvCardRussian.visibility = View.VISIBLE
+        }
 
         btnTabAdd.setOnClickListener { switchScreen(layoutAddScreen) }
         btnTabTrain.setOnClickListener {
@@ -125,7 +131,18 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnAutoTrain.setOnClickListener {
-            if (isAutoTraining) stopAutoTraining() else startAutoTraining()
+            if (autoTrainer.isRunning) {
+                stopAuto()
+            } else {
+                if (allWords.isEmpty()) {
+                    showToast("Сначала добавь слова в словарь!")
+                    return@setOnClickListener
+                }
+                if (trainingQueue.isEmpty()) trainingQueue.addAll(allWords.shuffled())
+                val sec = etInterval.text.toString().toLongOrNull() ?: 4L
+                btnAutoTrain.text = "⏹ Стоп"
+                autoTrainer.start(trainingQueue, allWords, sec, cbSpeakEng.isChecked, cbSpeakRus.isChecked)
+            }
         }
 
         btnSpeakCard.setOnClickListener {
@@ -151,8 +168,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun stopAuto() {
+        autoTrainer.stop()
+        btnAutoTrain.text = "▶ Старт авто"
+    }
+
     private fun switchScreen(targetScreen: LinearLayout) {
-        stopAutoTraining()
+        stopAuto()
         layoutAddScreen.visibility = if (targetScreen == layoutAddScreen) View.VISIBLE else View.GONE
         layoutTrainScreen.visibility = if (targetScreen == layoutTrainScreen) View.VISIBLE else View.GONE
         layoutDictScreen.visibility = if (targetScreen == layoutDictScreen) View.VISIBLE else View.GONE
@@ -178,18 +200,15 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, 12, 0, 12)
             }
-
             val wordText = TextView(this).apply {
                 text = "${item.english} — ${item.russian}"
                 textSize = 18f
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-
             val speakBtn = Button(this).apply {
                 text = "🔊"
                 setOnClickListener { voice.speak(item.english) }
             }
-
             val deleteBtn = Button(this).apply {
                 text = "🗑"
                 setOnClickListener {
@@ -199,7 +218,6 @@ class MainActivity : AppCompatActivity() {
                     showToast("Слово «${item.english}» удалено")
                 }
             }
-
             row.addView(wordText)
             row.addView(speakBtn)
             row.addView(deleteBtn)
@@ -208,52 +226,13 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2)
                 setBackgroundColor(Color.LTGRAY)
             }
-
             llDictionaryList.addView(row)
             llDictionaryList.addView(divider)
         }
     }
 
-    private fun startAutoTraining() {
-        if (allWords.isEmpty()) {
-            showToast("Сначала добавь слова в словарь!")
-            return
-        }
-        if (trainingQueue.isEmpty()) trainingQueue.addAll(allWords.shuffled())
-
-        val seconds = etInterval.text.toString().toLongOrNull() ?: 3L
-        val delayMillis = if (seconds > 0) seconds * 1000L else 3000L
-
-        isAutoTraining = true
-        btnAutoTrain.text = "⏹ Стоп"
-
-        autoRunnable = object : Runnable {
-            override fun run() {
-                if (!isAutoTraining) return
-                if (trainingQueue.isEmpty()) trainingQueue.addAll(allWords.shuffled())
-
-                val current = trainingQueue.removeAt(0)
-                trainingQueue.add(current)
-
-                tvCardEnglish.text = current.english
-                tvCardRussian.text = current.russian
-                tvCardRussian.visibility = View.VISIBLE
-                voice.speak(current.english)
-
-                autoHandler.postDelayed(this, delayMillis)
-            }
-        }
-        autoHandler.post(autoRunnable!!)
-    }
-
-    private fun stopAutoTraining() {
-        isAutoTraining = false
-        btnAutoTrain.text = "▶ Старт авто"
-        autoRunnable?.let { autoHandler.removeCallbacks(it) }
-    }
-
     private fun startTrainingSession() {
-        stopAutoTraining()
+        stopAuto()
         trainingQueue.clear()
         trainingQueue.addAll(allWords.shuffled())
         showNextCard()
@@ -280,7 +259,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        stopAutoTraining()
+        stopAuto()
         voice.shutdown()
         translator.close()
         super.onDestroy()
