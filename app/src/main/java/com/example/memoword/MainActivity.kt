@@ -25,7 +25,6 @@ class MainActivity : AppCompatActivity() {
     private val allWords = mutableListOf<WordItem>()
     private val trainingQueue = mutableListOf<WordItem>()
 
-    private lateinit var layoutAddScreen: LinearLayout
     private lateinit var layoutTrainScreen: LinearLayout
     private lateinit var layoutDictScreen: LinearLayout
     private lateinit var etEnglishWord: EditText
@@ -58,11 +57,9 @@ class MainActivity : AppCompatActivity() {
         translator = TranslatorHelper()
         allWords.addAll(storage.loadWords())
 
-        val btnTabAdd = findViewById<Button>(R.id.btnTabAdd)
         val btnTabTrain = findViewById<Button>(R.id.btnTabTrain)
         val btnTabDict = findViewById<Button>(R.id.btnTabDict)
 
-        layoutAddScreen = findViewById(R.id.layoutAddScreen)
         layoutTrainScreen = findViewById(R.id.layoutTrainScreen)
         layoutDictScreen = findViewById(R.id.layoutDictScreen)
 
@@ -91,11 +88,13 @@ class MainActivity : AppCompatActivity() {
             displayWordOnCard(word)
         }
 
+        // Сразу при старте подготавливаем первую карточку на экране тренировки
+        startTrainingSession()
+
         cbShowRus.setOnCheckedChangeListener { _, isChecked ->
             tvCardRussian.visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
         }
 
-        // Если переключили галочку рандома — перестраиваем очередь под новый режим
         cbRandomOrder.setOnCheckedChangeListener { _, _ ->
             if (!autoTrainer.isRunning) {
                 startTrainingSession()
@@ -103,11 +102,11 @@ class MainActivity : AppCompatActivity() {
                 trainingQueue.clear()
             }
         }
-        btnTabAdd.setOnClickListener { switchScreen(layoutAddScreen) }
         btnTabTrain.setOnClickListener {
             switchScreen(layoutTrainScreen)
             startTrainingSession()
         }
+
         btnTabDict.setOnClickListener {
             switchScreen(layoutDictScreen)
             refreshDictionaryList()
@@ -141,6 +140,7 @@ class MainActivity : AppCompatActivity() {
             storage.saveWords(allWords)
             etEnglishWord.text.clear()
             etRussianWord.text.clear()
+            refreshDictionaryList() // Сразу обновляем список словаря ниже!
             showToast("Слово «$eng» сохранено! Всего: ${allWords.size}")
         }
 
@@ -193,7 +193,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun switchScreen(targetScreen: LinearLayout) {
         stopAuto()
-        layoutAddScreen.visibility = if (targetScreen == layoutAddScreen) View.VISIBLE else View.GONE
         layoutTrainScreen.visibility = if (targetScreen == layoutTrainScreen) View.VISIBLE else View.GONE
         layoutDictScreen.visibility = if (targetScreen == layoutDictScreen) View.VISIBLE else View.GONE
     }
@@ -204,9 +203,9 @@ class MainActivity : AppCompatActivity() {
 
         if (allWords.isEmpty()) {
             val emptyText = TextView(this).apply {
-                text = "Словарь пуст. Добавь слова на первой вкладке!"
+                text = "Словарь пуст. Добавь первое слово выше!"
                 textSize = 16f
-                setPadding(0, 24, 0, 0)
+                setPadding(0, 16, 0, 0)
             }
             llDictionaryList.addView(emptyText)
             return
@@ -216,7 +215,7 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, 12, 0, 12)
+                setPadding(0, 10, 0, 10)
             }
             val wordText = TextView(this).apply {
                 text = "${item.english} — ${item.russian}"
@@ -253,7 +252,7 @@ class MainActivity : AppCompatActivity() {
         stopAuto()
         trainingQueue.clear()
         if (allWords.isEmpty()) {
-            tvCardEnglish.text = "Словарь пока пуст.\nДобавь слова на первой вкладке!"
+            tvCardEnglish.text = "Словарь пока пуст.\nПерейди в «Словарь и ввод»!"
             tvCardRussian.text = ""
         } else {
             trainingQueue.addAll(if (cbRandomOrder.isChecked) allWords.shuffled() else allWords)
