@@ -216,13 +216,6 @@
                 android:layout_marginTop="8dp"
                 android:text="Сохранить в словарь" />
 
-            <Button
-                android:id="@+id/btnImportCsv"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="📥 Импорт из Excel (.xlsx) / CSV" />
-
             <View
                 android:layout_width="match_parent"
                 android:layout_height="2dp"
@@ -373,6 +366,20 @@
                 android:layout_height="wrap_content"
                 android:max="7"
                 android:progress="5" />
+
+            <!-- РАЗДЕЛИТЕЛЬ И КНОПКА ИМПОРТА В НАСТРОЙКАХ -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="16dp"
+                android:background="#CCCCCC" />
+
+            <Button
+                android:id="@+id/btnImportCsv"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="📥 Импорт из Excel (.xlsx) / CSV" />
 
         </LinearLayout>
 
