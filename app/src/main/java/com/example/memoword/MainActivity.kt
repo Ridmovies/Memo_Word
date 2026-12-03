@@ -24,6 +24,8 @@ import androidx.core.view.WindowInsetsCompat
 class MainActivity : AppCompatActivity() {
 
     private lateinit var storage: WordStorage
+
+    private lateinit var settings: SettingsStorage
     private lateinit var voice: VoiceHelper
     private lateinit var translator: TranslatorHelper
     private lateinit var autoTrainer: AutoTrainer
@@ -74,6 +76,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        settings = SettingsStorage(this)
+        settings.applySavedTheme()
         setContentView(R.layout.activity_main)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -90,6 +94,25 @@ class MainActivity : AppCompatActivity() {
         val btnTabTrain = findViewById<Button>(R.id.btnTabTrain)
         val btnTabDict = findViewById<Button>(R.id.btnTabDict)
         val btnTabSettings = findViewById<Button>(R.id.btnTabSettings)
+
+        val rgTheme = findViewById<android.widget.RadioGroup>(R.id.rgTheme)
+        when (settings.themeMode) {
+            androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO -> rgTheme.check(R.id.rbThemeLight)
+            androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES -> rgTheme.check(R.id.rbThemeDark)
+            else -> rgTheme.check(R.id.rbThemeAuto)
+        }
+
+        rgTheme.setOnCheckedChangeListener { _, checkedId ->
+            val newMode = when (checkedId) {
+                R.id.rbThemeLight -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                R.id.rbThemeDark -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                else -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+            if (settings.themeMode != newMode) {
+                settings.themeMode = newMode
+            }
+        }
+
 
         layoutTrainScreen = findViewById(R.id.layoutTrainScreen)
         layoutDictScreen = findViewById(R.id.layoutDictScreen)

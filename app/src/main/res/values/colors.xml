@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="bg_screen">#F3F4F6</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="stroke_card">#E2E5EB</color>
+    <color name="text_primary">#181A1F</color>
+    <color name="text_secondary">#5E6472</color>
+    <color name="accent_primary">#3B66F5</color>
+    <color name="text_on_accent">#FFFFFF</color>
+    <color name="btn_secondary_bg">#E5E8EF</color>
+    <color name="btn_secondary_text">#1F232B</color>
 </resources>
