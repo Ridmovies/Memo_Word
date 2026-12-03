@@ -18,38 +18,47 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-    <!-- ВЕРХНЕЕ МЕНЮ (ТРЕНИРОВКА, СЛОВАРЬ, НАСТРОЙКИ) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/btnTabTrain"
-            android:layout_width="0dp"
+        <!-- ВЕРХНЕЕ МЕНЮ (3 РАВНЫЕ КНОПКИ В ОДНУ СТРОКУ) -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="Тренировка" />
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/btnTabDict"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="Словарь" />
+            <Button
+                android:id="@+id/btnTabTrain"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
+                android:text="Тренировка"
+                android:textSize="13sp" />
 
-        <Button
-            android:id="@+id/btnTabSettings"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:text="⚙"
-            android:textSize="18sp" />
-    </LinearLayout>
+            <Button
+                android:id="@+id/btnTabDict"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="3dp"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
+                android:text="Словарь"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnTabSettings"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:paddingHorizontal="4dp"
+                android:text="⚙ Настройки"
+                android:textSize="13sp" />
+        </LinearLayout>
 
         <!-- ЭКРАН 1 (СТАРТОВЫЙ): ЧИСТАЯ ТРЕНИРОВКА -->
         <LinearLayout
@@ -121,7 +130,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="4dp"
                     android:layout_weight="1"
-                    android:text="🔊 Озвучить ENG" />
+                    android:text="🔊 Озвучить" />
 
                 <Button
                     android:id="@+id/btnNextCard"
