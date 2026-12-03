@@ -1,9 +1,7 @@
 package com.example.memoword
 
 import android.app.AlertDialog
-import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -11,6 +9,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
@@ -18,13 +17,15 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var storage: WordStorage
-
     private lateinit var settings: SettingsStorage
     private lateinit var voice: VoiceHelper
     private lateinit var translator: TranslatorHelper
@@ -52,7 +53,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvCardPrimary: TextView
     private lateinit var tvCardSecondary: TextView
     private lateinit var tvDictCount: TextView
-    private lateinit var llDictionaryList: LinearLayout
+    private lateinit var rvDictionaryList: RecyclerView
+    private lateinit var wordAdapter: WordAdapter
 
     private val pickCsvLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -74,10 +76,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         settings = SettingsStorage(this)
         settings.applySavedTheme()
+
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -94,25 +97,6 @@ class MainActivity : AppCompatActivity() {
         val btnTabTrain = findViewById<Button>(R.id.btnTabTrain)
         val btnTabDict = findViewById<Button>(R.id.btnTabDict)
         val btnTabSettings = findViewById<Button>(R.id.btnTabSettings)
-
-        val rgTheme = findViewById<android.widget.RadioGroup>(R.id.rgTheme)
-        when (settings.themeMode) {
-            androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO -> rgTheme.check(R.id.rbThemeLight)
-            androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES -> rgTheme.check(R.id.rbThemeDark)
-            else -> rgTheme.check(R.id.rbThemeAuto)
-        }
-
-        rgTheme.setOnCheckedChangeListener { _, checkedId ->
-            val newMode = when (checkedId) {
-                R.id.rbThemeLight -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
-                R.id.rbThemeDark -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
-                else -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-            }
-            if (settings.themeMode != newMode) {
-                settings.themeMode = newMode
-            }
-        }
-
 
         layoutTrainScreen = findViewById(R.id.layoutTrainScreen)
         layoutDictScreen = findViewById(R.id.layoutDictScreen)
@@ -144,7 +128,46 @@ class MainActivity : AppCompatActivity() {
         val btnNextCard = findViewById<Button>(R.id.btnNextCard)
 
         tvDictCount = findViewById(R.id.tvDictCount)
-        llDictionaryList = findViewById(R.id.llDictionaryList)
+        rvDictionaryList = findViewById(R.id.rvDictionaryList)
+        rvDictionaryList.layoutManager = LinearLayoutManager(this)
+        wordAdapter = WordAdapter(
+            onSpeak = { item -> voice.speak(item.english) },
+            onDelete = { index ->
+                val currentDict = getSelectedManageDict()
+                val removed = currentDict.words.removeAt(index)
+                storage.saveDictionaries(dictionaries)
+                refreshDictionaryList()
+                showToast("Слово «${removed.english}» удалено")
+            }
+        )
+        rvDictionaryList.adapter = wordAdapter
+
+        // Восстанавливаем сохранённые настройки
+        etDelayAfterFirst.setText(settings.delayAfterFirst)
+        etDelayAfterSecond.setText(settings.delayAfterSecond)
+        cbSpeakFirst.isChecked = settings.speakFirst
+        cbSpeakSecond.isChecked = settings.speakSecond
+        cbShowTranslation.isChecked = settings.showTranslation
+        cbRandomOrder.isChecked = settings.randomOrder
+        cbReverseMode.isChecked = settings.reverseMode
+
+        val rgTheme = findViewById<RadioGroup>(R.id.rgTheme)
+        when (settings.themeMode) {
+            AppCompatDelegate.MODE_NIGHT_NO -> rgTheme.check(R.id.rbThemeLight)
+            AppCompatDelegate.MODE_NIGHT_YES -> rgTheme.check(R.id.rbThemeDark)
+            else -> rgTheme.check(R.id.rbThemeAuto)
+        }
+
+        rgTheme.setOnCheckedChangeListener { _, checkedId ->
+            val newMode = when (checkedId) {
+                R.id.rbThemeLight -> AppCompatDelegate.MODE_NIGHT_NO
+                R.id.rbThemeDark -> AppCompatDelegate.MODE_NIGHT_YES
+                else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+            if (settings.themeMode != newMode) {
+                settings.themeMode = newMode
+            }
+        }
 
         autoTrainer = AutoTrainer(voice) { word ->
             displayWordOnCard(word)
@@ -169,23 +192,35 @@ class MainActivity : AppCompatActivity() {
 
         btnNewDict.setOnClickListener { showCreateDictDialog() }
         btnDeleteDict.setOnClickListener { deleteSelectedManageDict() }
+        cbSpeakFirst.setOnCheckedChangeListener { _, isChecked -> settings.speakFirst = isChecked }
+        cbSpeakSecond.setOnCheckedChangeListener { _, isChecked -> settings.speakSecond = isChecked }
+
         cbShowTranslation.setOnCheckedChangeListener { _, isChecked ->
+            settings.showTranslation = isChecked
             tvCardSecondary.visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
         }
 
-        cbReverseMode.setOnCheckedChangeListener { _, _ ->
+        cbReverseMode.setOnCheckedChangeListener { _, isChecked ->
+            settings.reverseMode = isChecked
             currentWordItem?.let { displayWordOnCard(it) }
         }
 
-        cbRandomOrder.setOnCheckedChangeListener { _, _ ->
+        cbRandomOrder.setOnCheckedChangeListener { _, isChecked ->
+            settings.randomOrder = isChecked
             if (!autoTrainer.isRunning) startTrainingSession() else trainingQueue.clear()
         }
 
         val tvSpeechRate = findViewById<TextView>(R.id.tvSpeechRate)
         val sbSpeechRate = findViewById<SeekBar>(R.id.sbSpeechRate)
+        val savedProgress = settings.speechRateProgress
+        sbSpeechRate.progress = savedProgress
+        val initialRate = (5 + savedProgress) / 10.0f
+        tvSpeechRate.text = String.format("Скорость английской речи: %.1fx", initialRate)
+        voice.setEnglishRate(initialRate)
 
         sbSpeechRate.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                settings.speechRateProgress = progress
                 val rate = (5 + progress) / 10.0f
                 tvSpeechRate.text = String.format("Скорость английской речи: %.1fx", rate)
                 voice.setEnglishRate(rate)
@@ -195,11 +230,13 @@ class MainActivity : AppCompatActivity() {
         })
 
         btnTabTrain.setOnClickListener {
+            saveIntervalSettings()
             switchScreen(layoutTrainScreen)
             startTrainingSession()
         }
 
         btnTabDict.setOnClickListener {
+            saveIntervalSettings()
             switchScreen(layoutDictScreen)
             refreshDictionaryList()
         }
@@ -249,6 +286,7 @@ class MainActivity : AppCompatActivity() {
                     showToast("В выбранном словаре пока нет слов!")
                     return@setOnClickListener
                 }
+                saveIntervalSettings()
                 val afterFirst = etDelayAfterFirst.text.toString().replace(',', '.').toDoubleOrNull() ?: 1.5
                 val afterSecond = etDelayAfterSecond.text.toString().replace(',', '.').toDoubleOrNull() ?: 2.5
                 btnAutoTrain.text = "⏹ Стоп"
@@ -273,6 +311,11 @@ class MainActivity : AppCompatActivity() {
             }
             displayWordOnCard(trainingQueue.removeAt(0))
         }
+    }
+
+    private fun saveIntervalSettings() {
+        settings.delayAfterFirst = etDelayAfterFirst.text.toString().trim().ifEmpty { "1.5" }
+        settings.delayAfterSecond = etDelayAfterSecond.text.toString().trim().ifEmpty { "2.5" }
     }
 
     private fun updateSpinners() {
@@ -371,53 +414,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshDictionaryList() {
         val currentDict = getSelectedManageDict()
         tvDictCount.text = "Слов в «${currentDict.name}»: ${currentDict.words.size}"
-        llDictionaryList.removeAllViews()
-
-        if (currentDict.words.isEmpty()) {
-            val emptyText = TextView(this).apply {
-                text = "В этом словаре пока пусто. Добавь слово выше или импортируй файл!"
-                textSize = 16f
-                setPadding(0, 16, 0, 0)
-            }
-            llDictionaryList.addView(emptyText)
-            return
-        }
-
-        currentDict.words.forEachIndexed { index, item ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, 10, 0, 10)
-            }
-            val wordText = TextView(this).apply {
-                text = "${item.english} — ${item.russian}"
-                textSize = 18f
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            val speakBtn = Button(this).apply {
-                text = "🔊"
-                setOnClickListener { voice.speak(item.english) }
-            }
-            val deleteBtn = Button(this).apply {
-                text = "🗑"
-                setOnClickListener {
-                    currentDict.words.removeAt(index)
-                    storage.saveDictionaries(dictionaries)
-                    refreshDictionaryList()
-                    showToast("Слово «${item.english}» удалено")
-                }
-            }
-            row.addView(wordText)
-            row.addView(speakBtn)
-            row.addView(deleteBtn)
-
-            val divider = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2)
-                setBackgroundColor(Color.LTGRAY)
-            }
-            llDictionaryList.addView(row)
-            llDictionaryList.addView(divider)
-        }
+        wordAdapter.submitList(currentDict.words)
     }
 
     private fun startTrainingSession() {
@@ -439,6 +436,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        saveIntervalSettings()
         stopAuto()
         voice.shutdown()
         translator.close()
