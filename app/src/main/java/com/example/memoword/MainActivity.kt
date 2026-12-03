@@ -1,14 +1,18 @@
 package com.example.memoword
 
-import android.widget.SeekBar
+import android.app.AlertDialog
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -24,13 +28,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var translator: TranslatorHelper
     private lateinit var autoTrainer: AutoTrainer
 
-    private val allWords = mutableListOf<WordItem>()
+    private val dictionaries = mutableListOf<DictionaryGroup>()
     private val trainingQueue = mutableListOf<WordItem>()
     private var currentWordItem: WordItem? = null
 
     private lateinit var layoutTrainScreen: LinearLayout
     private lateinit var layoutDictScreen: LinearLayout
     private lateinit var layoutSettingsScreen: LinearLayout
+    private lateinit var spinnerTrainDict: Spinner
+    private lateinit var spinnerManageDict: Spinner
     private lateinit var etEnglishWord: EditText
     private lateinit var etRussianWord: EditText
     private lateinit var etDelayAfterFirst: EditText
@@ -48,15 +54,16 @@ class MainActivity : AppCompatActivity() {
 
     private val pickCsvLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
+            val targetDict = getSelectedManageDict()
             try {
-                val imported = CsvImporter.importFromUri(this, uri, allWords)
+                val imported = CsvImporter.importFromUri(this, uri, targetDict.words)
                 if (imported.isNotEmpty()) {
-                    allWords.addAll(imported)
-                    storage.saveWords(allWords)
+                    targetDict.words.addAll(imported)
+                    storage.saveDictionaries(dictionaries)
                     refreshDictionaryList()
-                    showToast("Добавлено новых слов: ${imported.size}!")
+                    showToast("В «${targetDict.name}» добавлено слов: ${imported.size}!")
                 } else {
-                    showToast("Новых слов не найдено (возможно, все уже есть в словаре)")
+                    showToast("Новых слов не найдено (возможно, все уже есть в этом словаре)")
                 }
             } catch (e: Exception) {
                 showToast("Ошибка чтения файла. Убедись, что выбран формат .xlsx или .csv")
@@ -78,16 +85,20 @@ class MainActivity : AppCompatActivity() {
         storage = WordStorage(this)
         voice = VoiceHelper(this)
         translator = TranslatorHelper()
-        allWords.addAll(storage.loadWords())
+        dictionaries.addAll(storage.loadDictionaries())
 
         val btnTabTrain = findViewById<Button>(R.id.btnTabTrain)
         val btnTabDict = findViewById<Button>(R.id.btnTabDict)
         val btnTabSettings = findViewById<Button>(R.id.btnTabSettings)
 
-
         layoutTrainScreen = findViewById(R.id.layoutTrainScreen)
         layoutDictScreen = findViewById(R.id.layoutDictScreen)
         layoutSettingsScreen = findViewById(R.id.layoutSettingsScreen)
+
+        spinnerTrainDict = findViewById(R.id.spinnerTrainDict)
+        spinnerManageDict = findViewById(R.id.spinnerManageDict)
+        val btnNewDict = findViewById<Button>(R.id.btnNewDict)
+        val btnDeleteDict = findViewById<Button>(R.id.btnDeleteDict)
 
         etEnglishWord = findViewById(R.id.etEnglishWord)
         etRussianWord = findViewById(R.id.etRussianWord)
@@ -116,8 +127,25 @@ class MainActivity : AppCompatActivity() {
             displayWordOnCard(word)
         }
 
+        updateSpinners()
         startTrainingSession()
 
+        spinnerTrainDict.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                startTrainingSession()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        spinnerManageDict.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                refreshDictionaryList()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        btnNewDict.setOnClickListener { showCreateDictDialog() }
+        btnDeleteDict.setOnClickListener { deleteSelectedManageDict() }
         cbShowTranslation.setOnCheckedChangeListener { _, isChecked ->
             tvCardSecondary.visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
         }
@@ -127,11 +155,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         cbRandomOrder.setOnCheckedChangeListener { _, _ ->
-            if (!autoTrainer.isRunning) {
-                startTrainingSession()
-            } else {
-                trainingQueue.clear()
-            }
+            if (!autoTrainer.isRunning) startTrainingSession() else trainingQueue.clear()
         }
 
         val tvSpeechRate = findViewById<TextView>(R.id.tvSpeechRate)
@@ -149,22 +173,16 @@ class MainActivity : AppCompatActivity() {
 
         btnTabTrain.setOnClickListener {
             switchScreen(layoutTrainScreen)
-            if (currentWordItem == null) startTrainingSession()
+            startTrainingSession()
         }
-
 
         btnTabDict.setOnClickListener {
             switchScreen(layoutDictScreen)
             refreshDictionaryList()
         }
 
-        btnTabSettings.setOnClickListener {
-            switchScreen(layoutSettingsScreen)
-        }
-
-        btnImportCsv.setOnClickListener {
-            pickCsvLauncher.launch("*/*")
-        }
+        btnTabSettings.setOnClickListener { switchScreen(layoutSettingsScreen) }
+        btnImportCsv.setOnClickListener { pickCsvLauncher.launch("*/*") }
 
         btnSpeakInput.setOnClickListener {
             val word = etEnglishWord.text.toString().trim()
@@ -190,27 +208,29 @@ class MainActivity : AppCompatActivity() {
                 showToast("Заполни оба поля перед сохранением")
                 return@setOnClickListener
             }
-            allWords.add(WordItem(eng, rus))
-            storage.saveWords(allWords)
+            val targetDict = getSelectedManageDict()
+            targetDict.words.add(WordItem(eng, rus))
+            storage.saveDictionaries(dictionaries)
             etEnglishWord.text.clear()
             etRussianWord.text.clear()
             refreshDictionaryList()
-            showToast("Слово «$eng» сохранено! Всего: ${allWords.size}")
+            showToast("Сохранено в «${targetDict.name}»!")
         }
 
         btnAutoTrain.setOnClickListener {
             if (autoTrainer.isRunning) {
                 stopAuto()
             } else {
-                if (allWords.isEmpty()) {
-                    showToast("Сначала добавь слова в словарь!")
+                val activeWords = getActiveTrainingWords()
+                if (activeWords.isEmpty()) {
+                    showToast("В выбранном словаре пока нет слов!")
                     return@setOnClickListener
                 }
                 val afterFirst = etDelayAfterFirst.text.toString().replace(',', '.').toDoubleOrNull() ?: 1.5
                 val afterSecond = etDelayAfterSecond.text.toString().replace(',', '.').toDoubleOrNull() ?: 2.5
                 btnAutoTrain.text = "⏹ Стоп"
                 autoTrainer.start(
-                    trainingQueue, allWords, afterFirst, afterSecond,
+                    trainingQueue, activeWords, afterFirst, afterSecond,
                     cbSpeakFirst.isChecked, cbSpeakSecond.isChecked,
                     cbRandomOrder.isChecked, cbReverseMode.isChecked
                 )
@@ -223,13 +243,82 @@ class MainActivity : AppCompatActivity() {
 
         btnNextCard.setOnClickListener {
             stopAuto()
-            if (allWords.isEmpty()) return@setOnClickListener
+            val activeWords = getActiveTrainingWords()
+            if (activeWords.isEmpty()) return@setOnClickListener
             if (trainingQueue.isEmpty()) {
-                trainingQueue.addAll(if (cbRandomOrder.isChecked) allWords.shuffled() else allWords)
+                trainingQueue.addAll(if (cbRandomOrder.isChecked) activeWords.shuffled() else activeWords)
             }
-            val next = trainingQueue.removeAt(0)
-            displayWordOnCard(next)
+            displayWordOnCard(trainingQueue.removeAt(0))
         }
+    }
+
+    private fun updateSpinners() {
+        val manageNames = dictionaries.map { it.name }
+        val manageAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, manageNames)
+        spinnerManageDict.adapter = manageAdapter
+
+        val trainNames = listOf("Все словари") + manageNames
+        val trainAdapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, trainNames)
+        spinnerTrainDict.adapter = trainAdapter
+    }
+
+    private fun getSelectedManageDict(): DictionaryGroup {
+        val pos = spinnerManageDict.selectedItemPosition
+        return if (pos in dictionaries.indices) dictionaries[pos] else dictionaries[0]
+    }
+
+    private fun getActiveTrainingWords(): List<WordItem> {
+        val pos = spinnerTrainDict.selectedItemPosition
+        return if (pos <= 0) {
+            dictionaries.flatMap { it.words }
+        } else {
+            val dictIndex = pos - 1
+            if (dictIndex in dictionaries.indices) dictionaries[dictIndex].words else emptyList()
+        }
+    }
+
+    private fun showCreateDictDialog() {
+        val input = EditText(this).apply { hint = "Например: Глаголы или Для работы" }
+        AlertDialog.Builder(this)
+            .setTitle("Новый словарь")
+            .setView(input)
+            .setPositiveButton("Создать") { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isEmpty()) {
+                    showToast("Введи название словаря")
+                } else if (dictionaries.any { it.name.equals(name, ignoreCase = true) }) {
+                    showToast("Такой словарь уже есть")
+                } else {
+                    dictionaries.add(DictionaryGroup(name))
+                    storage.saveDictionaries(dictionaries)
+                    updateSpinners()
+                    spinnerManageDict.setSelection(dictionaries.size - 1)
+                    showToast("Словарь «$name» создан!")
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun deleteSelectedManageDict() {
+        val pos = spinnerManageDict.selectedItemPosition
+        if (pos <= 0) {
+            showToast("Словарь «По умолчанию» удалить нельзя")
+            return
+        }
+        val target = dictionaries[pos]
+        AlertDialog.Builder(this)
+            .setTitle("Удалить словарь?")
+            .setMessage("Словарь «${target.name}» и все слова в нём (${target.words.size} шт.) будут удалены.")
+            .setPositiveButton("Удалить") { _, _ ->
+                dictionaries.removeAt(pos)
+                storage.saveDictionaries(dictionaries)
+                updateSpinners()
+                refreshDictionaryList()
+                showToast("Словарь «${target.name}» удалён")
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
     private fun displayWordOnCard(word: WordItem) {
@@ -257,12 +346,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshDictionaryList() {
-        tvDictCount.text = "Всего слов в словаре: ${allWords.size}"
+        val currentDict = getSelectedManageDict()
+        tvDictCount.text = "Слов в «${currentDict.name}»: ${currentDict.words.size}"
         llDictionaryList.removeAllViews()
 
-        if (allWords.isEmpty()) {
+        if (currentDict.words.isEmpty()) {
             val emptyText = TextView(this).apply {
-                text = "Словарь пуст. Добавь первое слово выше или импортируй таблицу!"
+                text = "В этом словаре пока пусто. Добавь слово выше или импортируй файл!"
                 textSize = 16f
                 setPadding(0, 16, 0, 0)
             }
@@ -270,7 +360,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        allWords.forEachIndexed { index, item ->
+        currentDict.words.forEachIndexed { index, item ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -288,8 +378,8 @@ class MainActivity : AppCompatActivity() {
             val deleteBtn = Button(this).apply {
                 text = "🗑"
                 setOnClickListener {
-                    allWords.removeAt(index)
-                    storage.saveWords(allWords)
+                    currentDict.words.removeAt(index)
+                    storage.saveDictionaries(dictionaries)
                     refreshDictionaryList()
                     showToast("Слово «${item.english}» удалено")
                 }
@@ -311,13 +401,13 @@ class MainActivity : AppCompatActivity() {
         stopAuto()
         trainingQueue.clear()
         currentWordItem = null
-        if (allWords.isEmpty()) {
-            tvCardPrimary.text = "Словарь пока пуст.\nПерейди в «Словарь»!"
+        val activeWords = getActiveTrainingWords()
+        if (activeWords.isEmpty()) {
+            tvCardPrimary.text = "В выбранном словаре пусто.\nДобавь слова на вкладке «Словарь»!"
             tvCardSecondary.text = ""
         } else {
-            trainingQueue.addAll(if (cbRandomOrder.isChecked) allWords.shuffled() else allWords)
-            val first = trainingQueue.removeAt(0)
-            displayWordOnCard(first)
+            trainingQueue.addAll(if (cbRandomOrder.isChecked) activeWords.shuffled() else activeWords)
+            displayWordOnCard(trainingQueue.removeAt(0))
         }
     }
 

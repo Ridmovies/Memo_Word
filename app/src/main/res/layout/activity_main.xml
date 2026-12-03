@@ -50,155 +50,208 @@
             android:textSize="18sp" />
     </LinearLayout>
 
-    <!-- ЭКРАН 1 (СТАРТОВЫЙ): ЧИСТАЯ ТРЕНИРОВКА -->
-    <LinearLayout
-        android:id="@+id/layoutTrainScreen"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center_vertical"
-        android:orientation="vertical"
-        android:visibility="visible">
-
-        <Button
-            android:id="@+id/btnAutoTrain"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
-            android:text="▶ Старт авто"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/tvCardPrimary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:padding="16dp"
-            android:text="Нет слов для изучения"
-            android:textSize="34sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvCardSecondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:padding="16dp"
-            android:text=""
-            android:textSize="26sp" />
-
+        <!-- ЭКРАН 1 (СТАРТОВЫЙ): ЧИСТАЯ ТРЕНИРОВКА -->
         <LinearLayout
+            android:id="@+id/layoutTrainScreen"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:orientation="horizontal">
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:visibility="visible">
 
-            <Button
-                android:id="@+id/btnSpeakCard"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:text="🔊 Озвучить ENG" />
-
-            <Button
-                android:id="@+id/btnNextCard"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_weight="1"
-                android:text="Следующее ➡" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- ЭКРАН 2: ДОБАВЛЕНИЕ СЛОВА + СЛОВАРЬ -->
-    <LinearLayout
-        android:id="@+id/layoutDictScreen"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <EditText
-            android:id="@+id/etEnglishWord"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Английское слово"
-            android:inputType="text"
-            android:minHeight="48dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnTranslate"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:text="Подсказать перевод" />
-
-            <Button
-                android:id="@+id/btnSpeakInput"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="🔊" />
-        </LinearLayout>
-
-        <EditText
-            android:id="@+id/etRussianWord"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:hint="Перевод на русский (можно вручную)"
-            android:inputType="text"
-            android:minHeight="48dp" />
-
-        <Button
-            android:id="@+id/btnSaveWord"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Сохранить в словарь" />
-
-        <Button
-            android:id="@+id/btnImportCsv"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="📥 Импорт из Excel (.xlsx) / CSV" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="12dp"
-            android:background="#CCCCCC" />
-
-        <TextView
-            android:id="@+id/tvDictCount"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="Всего слов: 0"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
-
+            <!-- ВЫБОР СЛОВАРЯ ДЛЯ ТРЕНИРОВКИ -->
             <LinearLayout
-                android:id="@+id/llDictionaryList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </ScrollView>
-    </LinearLayout>
+                android:layout_marginBottom="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:text="Словарь:"
+                    android:textSize="16sp" />
+
+                <Spinner
+                    android:id="@+id/spinnerTrainDict"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnAutoTrain"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:text="▶ Старт авто"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/tvCardPrimary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="16dp"
+                android:text="Нет слов для изучения"
+                android:textSize="34sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvCardSecondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="16dp"
+                android:text=""
+                android:textSize="26sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnSpeakCard"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:text="🔊 Озвучить ENG" />
+
+                <Button
+                    android:id="@+id/btnNextCard"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:text="Следующее ➡" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ЭКРАН 2: ДОБАВЛЕНИЕ СЛОВА + СЛОВАРЬ -->
+        <LinearLayout
+            android:id="@+id/layoutDictScreen"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- ПАНЕЛЬ ВЫБОРА И СОЗДАНИЯ СЛОВАРЯ -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Spinner
+                    android:id="@+id/spinnerManageDict"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1" />
+
+                <Button
+                    android:id="@+id/btnNewDict"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="+"
+                    android:textSize="18sp" />
+
+                <Button
+                    android:id="@+id/btnDeleteDict"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="🗑" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/etEnglishWord"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Английское слово"
+                android:inputType="text"
+                android:minHeight="48dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnTranslate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:text="Подсказать перевод" />
+
+                <Button
+                    android:id="@+id/btnSpeakInput"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="🔊" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/etRussianWord"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:hint="Перевод на русский (можно вручную)"
+                android:inputType="text"
+                android:minHeight="48dp" />
+
+            <Button
+                android:id="@+id/btnSaveWord"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Сохранить в словарь" />
+
+            <Button
+                android:id="@+id/btnImportCsv"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="📥 Импорт из Excel (.xlsx) / CSV" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="#CCCCCC" />
+
+            <TextView
+                android:id="@+id/tvDictCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="Всего слов: 0"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <LinearLayout
+                    android:id="@+id/llDictionaryList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </LinearLayout>
+
 
         <!-- ЭКРАН 3: НАСТРОЙКИ ТРЕНИРОВКИ -->
         <LinearLayout

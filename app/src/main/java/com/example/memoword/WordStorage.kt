@@ -9,18 +9,43 @@ data class WordItem(
     val russian: String
 )
 
+data class DictionaryGroup(
+    val name: String,
+    val words: MutableList<WordItem> = mutableListOf()
+)
+
 class WordStorage(context: Context) {
     private val prefs = context.getSharedPreferences("MemoWorldPrefs", Context.MODE_PRIVATE)
     private val gson = Gson()
 
-    fun saveWords(words: List<WordItem>) {
-        val json = gson.toJson(words)
-        prefs.edit().putString("words_list", json).apply()
+    companion object {
+        const val DEFAULT_DICT_NAME = "По умолчанию"
     }
 
-    fun loadWords(): MutableList<WordItem> {
-        val json = prefs.getString("words_list", null) ?: return mutableListOf()
-        val type = object : TypeToken<MutableList<WordItem>>() {}.type
-        return gson.fromJson(json, type)
+    fun saveDictionaries(dictionaries: List<DictionaryGroup>) {
+        val json = gson.toJson(dictionaries)
+        prefs.edit().putString("dictionaries_list", json).apply()
+    }
+
+    fun loadDictionaries(): MutableList<DictionaryGroup> {
+        val json = prefs.getString("dictionaries_list", null)
+        if (json != null) {
+            val type = object : TypeToken<MutableList<DictionaryGroup>>() {}.type
+            val loaded: MutableList<DictionaryGroup> = gson.fromJson(json, type)
+            if (loaded.isNotEmpty()) return loaded
+        }
+
+        // Если это первый запуск после обновления — переносим старые слова в «По умолчанию»
+        val oldWordsJson = prefs.getString("words_list", null)
+        val initialWords = if (oldWordsJson != null) {
+            val type = object : TypeToken<MutableList<WordItem>>() {}.type
+            gson.fromJson<MutableList<WordItem>>(oldWordsJson, type)
+        } else {
+            mutableListOf()
+        }
+
+        val defaultList = mutableListOf(DictionaryGroup(DEFAULT_DICT_NAME, initialWords))
+        saveDictionaries(defaultList)
+        return defaultList
     }
 }
