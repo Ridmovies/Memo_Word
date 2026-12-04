@@ -138,7 +138,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="4dp"
                     android:layout_weight="1"
-                    android:text="Следующее ➡" />
+                    android:text="Следующее" />
             </LinearLayout>
         </LinearLayout>
 
@@ -264,167 +264,197 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:text="Тема оформления"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <RadioGroup
-                android:id="@+id/rgTheme"
+            <ScrollView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp">
+                android:layout_height="match_parent">
 
-                <RadioButton
-                    android:id="@+id/rbThemeAuto"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Авто (как в системе)" />
+                    android:orientation="vertical"
+                    android:paddingBottom="24dp">
 
-                <RadioButton
-                    android:id="@+id/rbThemeLight"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Светлая (светло-серая)" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:text="Тема оформления"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
 
-                <RadioButton
-                    android:id="@+id/rbThemeDark"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Тёмная (тёмно-серая)" />
-            </RadioGroup>
+                    <RadioGroup
+                        android:id="@+id/rgTheme"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:text="Настройки тренировки"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                        <RadioButton
+                            android:id="@+id/rbThemeAuto"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Авто (как в системе)" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                        <RadioButton
+                            android:id="@+id/rbThemeLight"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Светлая (светло-серая)" />
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Пауза после первой фразы (сек):"
-                    android:textSize="16sp" />
+                        <RadioButton
+                            android:id="@+id/rbThemeDark"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Тёмная (тёмно-серая)" />
+                    </RadioGroup>
 
-                <EditText
-                    android:id="@+id/etDelayAfterFirst"
-                    android:layout_width="70dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:inputType="numberDecimal"
-                    android:minHeight="48dp"
-                    android:text="1.5" />
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:text="Параметры тренировки"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Пауза после перевода (сек):"
-                    android:textSize="16sp" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Пауза после первой фразы (сек):"
+                            android:textSize="16sp" />
 
-                <EditText
-                    android:id="@+id/etDelayAfterSecond"
-                    android:layout_width="70dp"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:inputType="numberDecimal"
-                    android:minHeight="48dp"
-                    android:text="2.5" />
-            </LinearLayout>
+                        <EditText
+                            android:id="@+id/etDelayAfterFirst"
+                            android:layout_width="70dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:inputType="numberDecimal"
+                            android:minHeight="48dp"
+                            android:text="1.5" />
+                    </LinearLayout>
 
-            <CheckBox
-                android:id="@+id/cbSpeakFirst"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Озвучка фразы"
-                android:textSize="16sp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-            <CheckBox
-                android:id="@+id/cbSpeakSecond"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Озвучка перевода"
-                android:textSize="16sp" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Пауза после перевода (сек):"
+                            android:textSize="16sp" />
 
-            <CheckBox
-                android:id="@+id/cbShowTranslation"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Показать перевод"
-                android:textSize="16sp" />
+                        <EditText
+                            android:id="@+id/etDelayAfterSecond"
+                            android:layout_width="70dp"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:inputType="numberDecimal"
+                            android:minHeight="48dp"
+                            android:text="2.5" />
+                    </LinearLayout>
 
-            <CheckBox
-                android:id="@+id/cbRandomOrder"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="В случайном порядке (рандом)"
-                android:textSize="16sp" />
+                    <CheckBox
+                        android:id="@+id/cbSpeakFirst"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Озвучка фразы"
+                        android:textSize="16sp" />
 
-            <CheckBox
-                android:id="@+id/cbReverseMode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:checked="false"
-                android:text="Наоборот: сначала RUS, потом ENG"
-                android:textSize="16sp" />
+                    <CheckBox
+                        android:id="@+id/cbSpeakSecond"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Озвучка перевода"
+                        android:textSize="16sp" />
 
-            <!-- СКОРОСТЬ ТОЛЬКО ДЛЯ АНГЛИЙСКОГО -->
-            <TextView
-                android:id="@+id/tvSpeechRate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="Скорость английской речи: 1.0x"
-                android:textSize="16sp" />
+                    <CheckBox
+                        android:id="@+id/cbShowTranslation"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Показать перевод"
+                        android:textSize="16sp" />
 
-            <SeekBar
-                android:id="@+id/sbSpeechRate"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:max="7"
-                android:progress="5" />
+                    <CheckBox
+                        android:id="@+id/cbRandomOrder"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="В случайном порядке (рандом)"
+                        android:textSize="16sp" />
 
-            <!-- РАЗДЕЛИТЕЛЬ И КНОПКА ИМПОРТА В НАСТРОЙКАХ -->
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="2dp"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="16dp"
-                android:background="#CCCCCC" />
+                    <CheckBox
+                        android:id="@+id/cbReverseMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:checked="false"
+                        android:text="Наоборот: сначала RUS, потом ENG"
+                        android:textSize="16sp" />
 
-            <Button
-                android:id="@+id/btnImportCsv"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="📥 Импорт из Excel (.xlsx) / CSV" />
+                    <TextView
+                        android:id="@+id/tvSpeechRate"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="Скорость английской речи: 1.0x"
+                        android:textSize="16sp" />
 
+                    <SeekBar
+                        android:id="@+id/sbSpeechRate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="7"
+                        android:progress="5" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="2dp"
+                        android:layout_marginTop="24dp"
+                        android:layout_marginBottom="16dp"
+                        android:background="#CCCCCC" />
+
+                    <Button
+                        android:id="@+id/btnImportCsv"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="📥 Импорт из Excel (.xlsx) / CSV" />
+
+                    <!-- ИНФОРМАЦИОННАЯ ПАМЯТКА ПО ЭКСПОРТУ -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:text="💡Поддерживается экспорт сохранённых слов из Google Переводчика (через Google Таблицы в формате .xlsx или .csv)"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <!-- ВЕРСИЯ ПРИЛОЖЕНИЯ -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:gravity="center"
+                        android:text="Memo Word • Версия 1.1"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </ScrollView>
         </LinearLayout>
+
 
     </LinearLayout>
 
